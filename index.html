@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Isabella Shen — Research Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..700&family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #EEF1EA;
+    --paper-2: #E5E9DF;
+    --ink: #16242B;
+    --ink-soft: #4A5A5C;
+    --teal: #2F8F80;
+    --teal-dark: #1F6359;
+    --amber: #E2A33D;
+    --coral: #D9663A;
+    --line: #C9CFC2;
+    --max: 880px;
+  }
+
+  *{ margin:0; padding:0; box-sizing:border-box; }
+
+  html{ scroll-behavior:smooth; }
+
+  body{
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 28px 28px;
+    background-attachment: fixed;
+    color: var(--ink);
+    font-family: 'Source Sans 3', sans-serif;
+    font-size: 17px;
+    line-height: 1.6;
+  }
+
+  .wrap{ max-width: var(--max); margin: 0 auto; padding: 0 28px; }
+
+  /* ---------- Eyebrow / mono labels ---------- */
+  .mono{ font-family:'IBM Plex Mono', monospace; }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12.5px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--teal-dark);
+    display:flex;
+    align-items:center;
+    gap: 10px;
+  }
+  .eyebrow::before{
+    content:'';
+    display:inline-block;
+    width: 18px; height: 1px;
+    background: var(--teal-dark);
+  }
+
+  /* ---------- Header / Hero ---------- */
+  header{
+    padding: 70px 0 56px;
+    border-bottom: 1px solid var(--line);
+  }
+  h1.name{
+    font-family:'Fraunces', serif;
+    font-weight: 600;
+    font-size: clamp(46px, 9vw, 84px);
+    letter-spacing: -0.01em;
+    line-height: 1.02;
+    margin: 18px 0 22px;
+  }
+  .thesis{
+    font-size: 19px;
+    max-width: 620px;
+    color: var(--ink-soft);
+    margin-bottom: 34px;
+  }
+  .thesis strong{ color: var(--ink); font-weight:600; }
+
+  .stat-strip{
+    display:flex;
+    flex-wrap: wrap;
+    gap: 28px;
+    border-top: 1px dashed var(--line);
+    padding-top: 24px;
+  }
+  .stat{
+    display:flex;
+    flex-direction:column;
+    gap: 4px;
+    min-width: 110px;
+  }
+  .stat .num{
+    font-family:'Fraunces', serif;
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--teal-dark);
+  }
+  .stat .label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  /* ---------- Section scaffolding ---------- */
+  section{ padding: 64px 0; border-bottom: 1px solid var(--line); }
+  section:last-of-type{ border-bottom:none; }
+
+  .section-head{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    margin-bottom: 36px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  h2{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size: clamp(28px, 5vw, 38px);
+  }
+  .section-note{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  /* ---------- Research Log ---------- */
+  .entry{
+    display:grid;
+    grid-template-columns: 90px 1fr;
+    gap: 24px;
+    padding: 28px 0;
+    border-top: 1px solid var(--line);
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  .entry.visible{ opacity: 1; transform: translateY(0); }
+  .entry:first-of-type{ border-top:none; }
+
+  .entry .fig{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--teal-dark);
+    padding-top: 4px;
+  }
+  .entry-body h3{
+    font-family:'Fraunces', serif;
+    font-size: 21px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .entry-body .org{
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin-bottom: 12px;
+  }
+  .entry-body ul{
+    list-style: none;
+    padding: 0;
+    margin: 0 0 14px;
+  }
+  .entry-body li{
+    position: relative;
+    padding-left: 18px;
+    margin-bottom: 6px;
+    font-size: 15.5px;
+  }
+  .entry-body li::before{
+    content:'—';
+    position:absolute;
+    left:0;
+    color: var(--line);
+  }
+
+  /* Status stamp */
+  .stamp{
+    display:inline-block;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    border: 1px solid currentColor;
+    border-radius: 3px;
+    padding: 4px 9px;
+    transform: rotate(-2deg);
+  }
+  .stamp.published{ color: var(--teal-dark); }
+  .stamp.progress{ color: var(--coral); }
+  .stamp.press{ color: var(--amber); }
+
+  /* ---------- Publications ---------- */
+  .pub{
+    padding: 20px 0;
+    border-top: 1px solid var(--line);
+    display:flex;
+    justify-content:space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .pub:first-of-type{ border-top:none; }
+  .pub-main{ max-width: 600px; }
+  .pub-title{ font-weight:600; margin-bottom: 4px; }
+  .pub-venue{ font-size: 14px; color: var(--ink-soft); }
+  .pub-link{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--teal-dark);
+    text-decoration: none;
+    border-bottom: 1px solid var(--teal-dark);
+    white-space: nowrap;
+    align-self: center;
+  }
+  .pub-link:hover{ color: var(--coral); border-color: var(--coral); }
+
+  /* ---------- Feature (Silicon Valley Youth) ---------- */
+  .feature{
+    background: var(--paper-2);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 36px;
+    position: relative;
+    overflow: hidden;
+  }
+  .feature h3{
+    font-family:'Fraunces', serif;
+    font-size: 26px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .feature .role{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--teal-dark);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 18px;
+    display:block;
+  }
+  .feature p{ max-width: 560px; margin-bottom: 22px; }
+  .feature-stats{
+    display:flex;
+    gap: 32px;
+    flex-wrap: wrap;
+    border-top: 1px dashed var(--line);
+    padding-top: 20px;
+  }
+  .feature-stats .stat .num{ font-size: 30px; }
+
+  .sub-orgs{
+    margin-top: 28px;
+    display:flex;
+    flex-direction:column;
+    gap: 14px;
+  }
+  .sub-orgs .item{
+    display:flex;
+    gap: 14px;
+    font-size: 15px;
+  }
+  .sub-orgs .item .tag{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    min-width: 130px;
+    padding-top: 2px;
+  }
+
+  /* ---------- Honors grid ---------- */
+  .honors-grid{
+    display:grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+  }
+  .honor{
+    border: 1px dashed var(--line);
+    border-radius: 3px;
+    padding: 14px 16px;
+    font-size: 14px;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+  }
+  .honor:hover{
+    border-color: var(--teal-dark);
+    transform: translateY(-2px);
+  }
+  .honor .h-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--teal-dark);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    display:block;
+    margin-bottom: 6px;
+  }
+
+  /* ---------- Toolkit ---------- */
+  .toolkit-group{ margin-bottom: 22px; }
+  .toolkit-group .tk-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--ink-soft);
+    margin-bottom: 10px;
+    display:block;
+  }
+  .tags{ display:flex; flex-wrap:wrap; gap: 8px; }
+  .tag-chip{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12.5px;
+    border: 1px solid var(--line);
+    border-radius: 100px;
+    padding: 6px 14px;
+    background: var(--paper-2);
+  }
+
+  /* ---------- Footer / contact ---------- */
+  footer{
+    padding: 60px 0 80px;
+  }
+  footer h2{ margin-bottom: 16px; }
+  .contact-row{
+    display:flex;
+    gap: 28px;
+    flex-wrap: wrap;
+    margin-top: 18px;
+  }
+  .contact-row a{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 14px;
+    color: var(--ink);
+    text-decoration: none;
+    border-bottom: 1px solid var(--teal-dark);
+    padding-bottom: 2px;
+  }
+  .contact-row a:hover{ color: var(--coral); border-color: var(--coral); }
+
+  footer .closing{
+    margin-top: 30px;
+    max-width: 560px;
+    color: var(--ink-soft);
+    font-size: 15px;
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 640px){
+    body{ font-size: 16px; }
+    header{ padding: 48px 0 40px; }
+    .entry{ grid-template-columns: 1fr; gap: 8px; }
+    .entry .fig{ padding-top:0; }
+    .stat-strip{ gap: 20px; }
+    .feature{ padding: 24px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .entry{ transition: none; opacity:1; transform:none; }
+    html{ scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <!-- ===================== HEADER ===================== -->
+  <header>
+    <div class="eyebrow">Specimen Record · Incoming, UPenn SEAS '30</div>
+    <h1 class="name">Isabella Shen</h1>
+    <p class="thesis">
+      I build machine learning models that help clinicians make decisions in the ICU,
+      and I run a student-led nonprofit that has put <strong>Python classrooms into
+      underprivileged school districts</strong>. This page is a record of both —
+      the lab work and the org-building.
+    </p>
+    <div class="stat-strip">
+      <div class="stat">
+        <span class="num">1580</span>
+        <span class="label">SAT (780 / 800)</span>
+      </div>
+      <div class="stat">
+        <span class="num">4.0</span>
+        <span class="label">UW GPA</span>
+      </div>
+      <div class="stat">
+        <span class="num">3</span>
+        <span class="label">Publications</span>
+      </div>
+      <div class="stat">
+        <span class="num">$270K+</span>
+        <span class="label">Raised, SVY</span>
+      </div>
+      <div class="stat">
+        <span class="num">Gold</span>
+        <span class="label">USACO Division</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================== RESEARCH LOG ===================== -->
+  <section id="research">
+    <div class="section-head">
+      <h2>Research Log</h2>
+      <span class="section-note">2023 — Present</span>
+    </div>
+
+    <div class="entry">
+      <div class="fig">fig. 01</div>
+      <div class="entry-body">
+        <h3>ICU Ventilation Prediction from Clinical Notes</h3>
+        <div class="org">Gabriel Lab — UCSD Dept. of Anesthesiology</div>
+        <ul>
+          <li>Developed transformer-based models to predict ICU ventilation needs from unstructured clinical notes</li>
+          <li>Improved model performance through fine-tuning and custom data preprocessing pipelines</li>
+          <li>2nd author on a mortality-prediction manuscript accepted to JAMIA</li>
+        </ul>
+        <a class="pub-link" href="https://pubmed.ncbi.nlm.nih.gov/42068567/" target="_blank" rel="noopener" style="margin-right:12px;">PubMed →</a>
+        <span class="stamp press">In Press — JAMIA</span>
+      </div>
+    </div>
+
+    <div class="entry">
+      <div class="fig">fig. 02</div>
+      <div class="entry-body">
+        <h3>3D Neuronal Mesh Reconstruction in Zebrafish</h3>
+        <div class="org">Harvard University &amp; Institut de la Vision — Dr. Boulanger-Weill</div>
+        <ul>
+          <li>Built Python pipelines for 3D neuronal mesh reconstruction and repair</li>
+          <li>Implemented voxel-based hole-filling and topology-correction algorithms</li>
+          <li>Automated mesh cleaning and validation (watertightness, morphology metrics) to support large-scale connectivity analysis</li>
+        </ul>
+        <span class="stamp progress">Internal Tooling</span>
+      </div>
+    </div>
+
+    <div class="entry">
+      <div class="fig">fig. 03</div>
+      <div class="entry-body">
+        <h3>Mutation-Driven Ensemble Learning for Glioma Subtype Classification</h3>
+        <div class="org">Independent Research — Computational Biology &amp; ML</div>
+        <ul>
+          <li>Designed a mutation-based ensemble model achieving AUC ~0.89 on glioma subtype classification</li>
+          <li>Applied bioinformatics, machine learning, and statistical modeling techniques across the pipeline</li>
+          <li>Presented as a speaker at INBC 2025 (International Neurology Conference)</li>
+        </ul>
+        <span class="stamp published">Published — IEEE Xplore</span>
+      </div>
+    </div>
+
+    <div class="entry">
+      <div class="fig">fig. 04</div>
+      <div class="entry-body">
+        <h3>Gut Microbiome Effects on Neural Firing in Huntington's Disease</h3>
+        <div class="org">Boston University RISE — Computational Neurobiology</div>
+        <ul>
+          <li>Modeled how disruption of the gut microbiome affects neural firing patterns</li>
+          <li>Applied computational methods to study neural system dynamics</li>
+        </ul>
+        <span class="stamp progress">Program Research</span>
+      </div>
+    </div>
+
+    <div class="entry">
+      <div class="fig">fig. 05</div>
+      <div class="entry-body">
+        <h3>Gender Disparities in Coronary Heart Disease</h3>
+        <div class="org">Independent Research — Statistical Modeling</div>
+        <ul>
+          <li>Built regression models analyzing coronary heart disease risk factors across genders</li>
+          <li>Published findings in <em>Theoretical and Natural Science</em> (ICBioMed 2024)</li>
+        </ul>
+        <span class="stamp published">Published — TNS</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== PUBLICATIONS ===================== -->
+  <section id="publications">
+    <div class="section-head">
+      <h2>Publications &amp; Talks</h2>
+      <span class="section-note">Indexed</span>
+    </div>
+
+    <div class="pub">
+      <div class="pub-main">
+        <div class="pub-title">Mutation-Driven Ensemble Learning Framework for Glioma Subtype Classification</div>
+        <div class="pub-venue">IEEE CISP-BMEI 2025 · IEEE Xplore</div>
+      </div>
+      <a class="pub-link" href="https://doi.org/10.1109/CISP-BMEI68103.2025.11259342" target="_blank" rel="noopener">doi.org/10.1109/CISP-BMEI68103.2025.11259342 →</a>
+    </div>
+
+    <div class="pub">
+      <div class="pub-main">
+        <div class="pub-title">Engineering Biomarker Representations of Vital Signs Data Enhances Deep Learning Mortality Prediction</div>
+        <div class="pub-venue">Mamandipoor B, Shen I, Hsu CN, Gabriel RA · J Am Med Inform Assoc, 2026 (Online ahead of print)</div>
+      </div>
+      <a class="pub-link" href="https://pubmed.ncbi.nlm.nih.gov/42068567/" target="_blank" rel="noopener">PubMed →</a>
+    </div>
+
+    <div class="pub">
+      <div class="pub-main">
+        <div class="pub-title">Gender Disparities in Coronary Heart Disease</div>
+        <div class="pub-venue">ICBioMed 2024 · Theoretical and Natural Science</div>
+      </div>
+      <a class="pub-link" href="https://doi.org/10.54254/2753-8818/62/20241467" target="_blank" rel="noopener">doi.org/10.54254/2753-8818/62/20241467 →</a>
+    </div>
+
+    <div class="pub">
+      <div class="pub-main">
+        <div class="pub-title">Mutation-Based Ensemble Approaches for Glioma Subtype Prediction — Conference Talk</div>
+        <div class="pub-venue">INBC 2025 · International Neurology Conference</div>
+      </div>
+      <a class="pub-link" href="https://neurologycongress.com/speaker/isabella-shen" target="_blank" rel="noopener">Speaker Profile →</a>
+    </div>
+  </section>
+
+  <!-- ===================== SILICON VALLEY YOUTH FEATURE ===================== -->
+  <section id="building">
+    <div class="section-head">
+      <h2>Building Access</h2>
+      <span class="section-note">2023 — Present</span>
+    </div>
+
+    <div class="feature">
+      <span class="role">Co-President &amp; Instructor · Student-Run Nonprofit</span>
+      <h3>Silicon Valley Youth</h3>
+      <p>
+        A student-run nonprofit bringing Python education to underprivileged school districts —
+        I co-lead the org end to end: recruiting and training instructors, designing curriculum,
+        and managing the operations and fundraising that keep classes running.
+        <a class="pub-link" href="https://www.siliconvalleyyouth.com/index.html" target="_blank" rel="noopener" style="margin-left:6px;">siliconvalleyyouth.com →</a>
+      </p>
+      <div class="feature-stats">
+        <div class="stat">
+          <span class="num">40+</span>
+          <span class="label">Instructors led</span>
+        </div>
+        <div class="stat">
+          <span class="num">20+</span>
+          <span class="label">Classes managed</span>
+        </div>
+        <div class="stat">
+          <span class="num">$270K+</span>
+          <span class="label">Raised</span>
+        </div>
+        <div class="stat">
+          <span class="num">7</span>
+          <span class="label">Semesters running</span>
+        </div>
+      </div>
+
+      <div class="sub-orgs">
+        <div class="item">
+          <span class="tag">Schoolhouse.world</span>
+          <span>SAT tutor &amp; bootcamp lead — College Board partner platform, mentoring students through SAT prep.</span>
+        </div>
+        <div class="item">
+          <span class="tag">Community Service</span>
+          <span>Lead volunteer at Stanford Blood Center &amp; Kaiser Permanente; Youth Advisory Council (San Jose District 1); 1:1 tutor with Friends of Children with Special Needs (FCSN).</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== HONORS ===================== -->
+  <section id="honors">
+    <div class="section-head">
+      <h2>Honors &amp; Awards</h2>
+      <span class="section-note">Selected</span>
+    </div>
+    <div class="honors-grid">
+      <div class="honor"><span class="h-label">Computing</span>USACO — Gold Division</div>
+      <div class="honor"><span class="h-label">Computing</span>NCWIT Aspirations in Computing — 1× Winner, 1× Honorable Mention</div>
+      <div class="honor"><span class="h-label">Science</span>Johns Hopkins CTY — Grand Honors Award (SET)</div>
+      <div class="honor"><span class="h-label">Science</span>USA Biology Olympiad — Honorable Mention</div>
+      <div class="honor"><span class="h-label">Science</span>US Medicine &amp; Disease Olympiad — Honorable Mention</div>
+      <div class="honor"><span class="h-label">Science</span>Synopsys Science Fair — Honorable Mention</div>
+      <div class="honor"><span class="h-label">Academics</span>AP Scholar with Distinction</div>
+      <div class="honor"><span class="h-label">Academics</span>Department Mathematics Award ×4; World Languages Award</div>
+      <div class="honor"><span class="h-label">Service</span>President's Volunteer Service Award — 1× Gold, 1× Bronze</div>
+    </div>
+  </section>
+
+  <!-- ===================== TOOLKIT ===================== -->
+  <section id="toolkit">
+    <div class="section-head">
+      <h2>Toolkit</h2>
+      <span class="section-note">Working Set</span>
+    </div>
+
+    <div class="toolkit-group">
+      <span class="tk-label">Languages</span>
+      <div class="tags">
+        <span class="tag-chip">Python</span>
+        <span class="tag-chip">C++</span>
+        <span class="tag-chip">Java</span>
+        <span class="tag-chip">R</span>
+        <span class="tag-chip">SQL</span>
+        <span class="tag-chip">MATLAB</span>
+        <span class="tag-chip">HTML</span>
+      </div>
+    </div>
+
+    <div class="toolkit-group">
+      <span class="tk-label">ML / Data</span>
+      <div class="tags">
+        <span class="tag-chip">PyTorch</span>
+        <span class="tag-chip">Hugging Face Transformers</span>
+        <span class="tag-chip">scikit-learn</span>
+        <span class="tag-chip">NumPy</span>
+        <span class="tag-chip">pandas</span>
+        <span class="tag-chip">matplotlib / seaborn</span>
+      </div>
+    </div>
+
+    <div class="toolkit-group">
+      <span class="tk-label">Methods</span>
+      <div class="tags">
+        <span class="tag-chip">Deep Learning</span>
+        <span class="tag-chip">NLP</span>
+        <span class="tag-chip">Statistical Modeling</span>
+        <span class="tag-chip">Mathematical Modeling</span>
+        <span class="tag-chip">Numerical Methods</span>
+        <span class="tag-chip">Optimization</span>
+      </div>
+    </div>
+
+    <div class="toolkit-group">
+      <span class="tk-label">Tools</span>
+      <div class="tags">
+        <span class="tag-chip">Git</span>
+        <span class="tag-chip">Linux / Unix</span>
+        <span class="tag-chip">Jupyter</span>
+        <span class="tag-chip">VS Code</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== FOOTER / CONTACT ===================== -->
+  <footer>
+    <h2>Get in touch</h2>
+    <p class="closing">
+      Currently a senior at Archbishop Mitty High School, heading to Penn Engineering in fall 2026.
+      Open to research collaborations, internships, and conversations about ML in healthcare or
+      CS education access.
+    </p>
+    <div class="contact-row">
+      <a href="mailto:shenisabella@gmail.com">shenisabella@gmail.com</a>
+      <a href="tel:+16503760922">(650) 376-0922</a>
+      <a href="https://www.linkedin.com/in/isabella-shen/" target="_blank" rel="noopener">LinkedIn</a>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+  const entries = document.querySelectorAll('.entry');
+  const observer = new IntersectionObserver((items) => {
+    items.forEach(item => {
+      if (item.isIntersecting) {
+        item.target.classList.add('visible');
+        observer.unobserve(item.target);
+      }
+    });
+  }, { threshold: 0.15 });
+  entries.forEach(e => observer.observe(e));
+</script>
+
+</body>
+</html>
