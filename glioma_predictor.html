@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Glioma Subtype Predictor</title>
+  <style>
+    :root {
+      --navy: #1a2b4a;
+      --navy-light: #2c3e5c;
+      --teal: #0d9488;
+      --teal-light: #14b8a6;
+      --teal-pale: #e6f7f5;
+      --gray-100: #f8f9fb;
+      --gray-200: #e8ecf1;
+      --gray-400: #94a3b8;
+      --gray-600: #64748b;
+      --white: #ffffff;
+      --oligo: #0d9488;
+      --astro: #3b82f6;
+      --gbm: #dc2626;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--white);
+      color: var(--navy);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    .mono {
+      font-family: "SF Mono", "Fira Code", "Consolas", monospace;
+      font-size: 0.85em;
+    }
+
+    header {
+      background: var(--navy);
+      color: var(--white);
+      padding: 2rem 1.5rem;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 1.75rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      color: var(--teal-light);
+      margin-top: 0.35rem;
+      font-size: 0.95rem;
+    }
+
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 3rem;
+    }
+
+    section {
+      margin-bottom: 2rem;
+    }
+
+    section h2 {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--teal);
+      margin-bottom: 1rem;
+      border-bottom: 2px solid var(--teal-pale);
+      padding-bottom: 0.5rem;
+    }
+
+    .mutations-grid {
+      display: grid;
+      gap: 0.6rem;
+    }
+
+    .mutation-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.85rem 1rem;
+      background: var(--gray-100);
+      border: 1px solid var(--gray-200);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      user-select: none;
+    }
+
+    .mutation-toggle:hover {
+      border-color: var(--teal);
+      background: var(--teal-pale);
+    }
+
+    .mutation-toggle.active {
+      border-color: var(--teal);
+      background: var(--teal-pale);
+    }
+
+    .mutation-label {
+      font-weight: 500;
+      color: var(--navy);
+    }
+
+    .mutation-code {
+      color: var(--gray-600);
+      margin-top: 0.15rem;
+    }
+
+    .toggle-switch {
+      width: 44px;
+      height: 24px;
+      background: var(--gray-200);
+      border-radius: 12px;
+      position: relative;
+      flex-shrink: 0;
+      transition: background 0.2s;
+    }
+
+    .mutation-toggle.active .toggle-switch {
+      background: var(--teal);
+    }
+
+    .toggle-switch::after {
+      content: "";
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      background: var(--white);
+      border-radius: 50%;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.2s;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+    }
+
+    .mutation-toggle.active .toggle-switch::after {
+      transform: translateX(20px);
+    }
+
+    .prediction-card {
+      background: var(--gray-100);
+      border: 1px solid var(--gray-200);
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+
+    .prediction-header {
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .prediction-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--gray-600);
+    }
+
+    .prediction-result {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--navy);
+      transition: color 0.3s ease;
+    }
+
+    .prediction-result.highlight-flash {
+      animation: teal-highlight 0.75s ease;
+    }
+
+    @keyframes teal-highlight {
+      0% { color: var(--navy); }
+      30% { color: var(--teal); }
+      55% { color: var(--teal-light); }
+      100% { color: var(--navy); }
+    }
+
+    .prediction-result-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+      margin-top: 0.25rem;
+    }
+
+    .who-grade-badge {
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      padding: 0.3rem 0.55rem;
+      border-radius: 4px;
+      background: var(--navy);
+      color: var(--white);
+      white-space: nowrap;
+    }
+
+    .who-grade-badge.oligo { background: var(--oligo); }
+    .who-grade-badge.astro { background: var(--astro); }
+    .who-grade-badge.gbm { background: var(--gbm); }
+
+    .confidence-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .confidence-row {
+      display: grid;
+      grid-template-columns: minmax(72px, 140px) minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0.75rem;
+      transition: opacity 0.3s ease;
+    }
+
+    .confidence-row.leading .confidence-name {
+      font-weight: 600;
+      color: var(--navy);
+    }
+
+    .confidence-row.leading .confidence-bar-track {
+      box-shadow: 0 0 0 2px var(--teal-pale);
+    }
+
+    .confidence-row:not(.leading) {
+      opacity: 0.72;
+    }
+
+    .confidence-bar-fill.pulse {
+      animation: bar-pulse 0.65s ease;
+    }
+
+    @keyframes bar-pulse {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.15); }
+    }
+
+    .confidence-name {
+      font-weight: 500;
+      font-size: 0.9rem;
+      min-width: 0;
+    }
+
+    .confidence-bar-track {
+      height: 10px;
+      background: var(--gray-200);
+      border-radius: 5px;
+      overflow: hidden;
+    }
+
+    .confidence-bar-fill {
+      height: 100%;
+      border-radius: 5px;
+      transition: width 0.4s ease;
+      min-width: 0;
+    }
+
+    .confidence-bar-fill.oligo { background: var(--oligo); }
+    .confidence-bar-fill.astro { background: var(--astro); }
+    .confidence-bar-fill.gbm { background: var(--gbm); }
+
+    .confidence-pct {
+      text-align: right;
+      color: var(--gray-600);
+    }
+
+    .significance-legend {
+      margin-top: 1.5rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--gray-200);
+    }
+
+    .significance-heading {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--teal);
+      margin-bottom: 0.75rem;
+    }
+
+    .significance-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+
+    .significance-table th {
+      text-align: left;
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--gray-600);
+      padding: 0.35rem 0.5rem;
+      border-bottom: 1px solid var(--gray-200);
+    }
+
+    .significance-table td {
+      padding: 0.5rem;
+      border-bottom: 1px solid var(--gray-200);
+      vertical-align: top;
+    }
+
+    .significance-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .significance-marker {
+      font-weight: 500;
+      color: var(--navy);
+      white-space: nowrap;
+    }
+
+    .significance-note {
+      color: var(--navy-light);
+      line-height: 1.45;
+    }
+
+    .significance-empty {
+      font-size: 0.85rem;
+      color: var(--gray-600);
+      font-style: italic;
+    }
+
+    .explanation {
+      margin-top: 1.5rem;
+      padding: 1rem 1.25rem;
+      background: var(--white);
+      border-left: 4px solid var(--teal);
+      border-radius: 0 8px 8px 0;
+      font-size: 0.95rem;
+      color: var(--navy-light);
+    }
+
+    .explanation strong {
+      color: var(--navy);
+      display: block;
+      margin-bottom: 0.35rem;
+    }
+
+    .preset-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    .preset-btn {
+      flex: 1 1 140px;
+      max-width: 100%;
+      min-width: 0;
+      padding: 0.75rem 1rem;
+      border: 1px solid var(--navy);
+      background: var(--white);
+      color: var(--navy);
+      border-radius: 8px;
+      font-weight: 500;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .preset-btn:hover {
+      background: var(--teal-pale);
+      border-color: var(--teal);
+    }
+
+    .preset-btn.active {
+      color: var(--white);
+      border-color: transparent;
+      box-shadow: 0 2px 10px rgba(26, 43, 74, 0.22);
+      font-weight: 600;
+    }
+
+    .preset-btn.oligo.active { background: var(--oligo); }
+    .preset-btn.astro.active { background: var(--astro); }
+    .preset-btn.gbm.active { background: var(--gbm); }
+
+    .action-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-top: 1rem;
+    }
+
+    .action-btn {
+      padding: 0.55rem 1rem;
+      border: 1px solid var(--gray-200);
+      background: var(--white);
+      color: var(--navy);
+      border-radius: 8px;
+      font-weight: 500;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .action-btn:hover {
+      background: var(--teal-pale);
+      border-color: var(--teal);
+    }
+
+    .action-btn.copied {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: var(--white);
+    }
+
+    .prediction-actions {
+      display: flex;
+      justify-content: center;
+      gap: 0.6rem;
+      margin-top: 1rem;
+    }
+
+    footer {
+      text-align: center;
+      padding: 1.5rem;
+      background: var(--gray-100);
+      border-top: 1px solid var(--gray-200);
+      font-size: 0.8rem;
+      color: var(--gray-600);
+    }
+
+    @media (max-width: 540px) {
+      main {
+        padding: 1.5rem 1rem 2.5rem;
+      }
+
+      header {
+        padding: 1.5rem 1rem;
+      }
+
+      header h1 {
+        font-size: 1.4rem;
+      }
+
+      .prediction-card {
+        padding: 1.25rem 1rem;
+      }
+
+      .prediction-result {
+        font-size: 1.25rem;
+      }
+
+      .preset-btn {
+        flex: 1 1 100%;
+      }
+
+      .confidence-row {
+        grid-template-columns: 1fr auto;
+        grid-template-rows: auto auto;
+        gap: 0.35rem 0.5rem;
+      }
+
+      .confidence-name {
+        grid-column: 1;
+        grid-row: 1;
+      }
+
+      .confidence-pct {
+        grid-column: 2;
+        grid-row: 1;
+      }
+
+      .confidence-bar-track {
+        grid-column: 1 / -1;
+        grid-row: 2;
+      }
+
+      .significance-table thead {
+        display: none;
+      }
+
+      .significance-table tr {
+        display: block;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid var(--gray-200);
+      }
+
+      .significance-table tr:last-child {
+        border-bottom: none;
+      }
+
+      .significance-table td {
+        display: block;
+        padding: 0.15rem 0;
+        border-bottom: none;
+      }
+
+      .significance-marker {
+        margin-bottom: 0.15rem;
+      }
+    }
+
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Glioma Subtype Predictor</h1>
+    <p class="mono">Weighted ensemble · IDH-era molecular classification</p>
+  </header>
+
+  <main>
+    <section>
+      <h2>Case Presets</h2>
+      <div class="preset-buttons" id="preset-buttons"></div>
+    </section>
+
+    <section>
+      <h2>Molecular Markers</h2>
+      <div class="mutations-grid" id="mutations-grid"></div>
+      <div class="action-buttons">
+        <button type="button" class="action-btn" id="reset-all-btn">Reset all</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Prediction</h2>
+      <div class="prediction-card">
+        <div class="prediction-header">
+          <div class="prediction-label">Predicted subtype</div>
+          <div class="prediction-result-row">
+            <div class="prediction-result" id="predicted-subtype">—</div>
+            <span class="who-grade-badge mono" id="who-grade-badge"></span>
+          </div>
+        </div>
+
+        <div class="prediction-actions">
+          <button type="button" class="action-btn" id="copy-result-btn">Copy result</button>
+        </div>
+
+        <div class="confidence-bars" id="confidence-bars"></div>
+
+        <div class="significance-legend" id="significance-legend"></div>
+
+        <div class="explanation" id="explanation">
+          <strong>How to use</strong>
+          Toggle molecular markers above to see subtype probabilities and an explanation based on the weighted scoring model.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    This is a research demo only. Not for clinical use.
+  </footer>
+
+  <script>
+    const MARKERS = [
+      { id: "idh", label: "IDH1/2 mutation", code: "IDH1/IDH2",
+        significance: "Defines lower-grade glioma; favorable prognosis marker." },
+      { id: "tert", label: "TERT promoter mutation", code: "TERT promoter",
+        significance: "Linked to higher-grade tumors and common in IDH-wildtype glioblastoma." },
+      { id: "egfr", label: "EGFR amplification", code: "EGFR amp",
+        significance: "Frequent in primary glioblastoma; drives proliferative EGFR signaling." },
+      { id: "cdkn2a", label: "CDKN2A deletion", code: "CDKN2A/B",
+        significance: "Disrupts cell-cycle control; supports higher-grade molecular classification." },
+      { id: "codeletion", label: "1p/19q codeletion", code: "1p/19q",
+        significance: "Defining feature of oligodendroglioma; associated with favorable prognosis." },
+      { id: "mgmt", label: "MGMT methylation", code: "MGMT",
+        significance: "Predicts response to alkylating chemotherapy (e.g., temozolomide)." },
+      { id: "atrx", label: "ATRX loss", code: "ATRX",
+        significance: "Co-occurs with IDH mutation in astrocytoma; rare in oligodendroglioma." },
+    ];
+
+    const SUBTYPES = [
+      { id: "oligo", name: "Oligodendroglioma", short: "Oligo" },
+      { id: "astro", name: "Astrocytoma", short: "Astro" },
+      { id: "gbm", name: "Glioblastoma (GBM)", short: "GBM" },
+    ];
+
+    function getWhoGrade(subtypeId, markers) {
+      if (subtypeId === "oligo") return "Grade 2–3";
+      if (subtypeId === "gbm") return "Grade 4";
+      if (subtypeId === "astro") {
+        if (markers.tert || markers.cdkn2a) return "Grade 4";
+        if (markers.idh && markers.atrx) return "Grade 2";
+        return "Grade 2–4";
+      }
+      return "";
+    }
+
+    // Weight matrix: positive when marker present, negative when absent (for informative absences)
+  // Rows: marker id, columns: oligo, astro, gbm — present weights
+    const WEIGHTS_PRESENT = {
+      idh:        { oligo: 3.0, astro: 4.5, gbm: -4.0 },
+      tert:       { oligo: 1.0, astro: 1.5, gbm: 3.5 },
+      egfr:       { oligo: -2.0, astro: -1.5, gbm: 4.0 },
+      cdkn2a:     { oligo: -0.5, astro: 0.5, gbm: 3.0 },
+      codeletion: { oligo: 5.0, astro: -3.5, gbm: -2.5 },
+      mgmt:       { oligo: 0.5, astro: 1.0, gbm: 1.5 },
+      atrx:       { oligo: -2.5, astro: 4.0, gbm: -1.0 },
+    };
+
+    // Small baseline priors (rough population/epidemiology balance for demo)
+    const BASELINE = { oligo: 1.2, astro: 1.5, gbm: 2.0 };
+
+    const PRESETS = {
+      oligo: {
+        label: "Classic Oligo",
+        markers: {
+          idh: true, tert: true, egfr: false, cdkn2a: false,
+          codeletion: true, mgmt: false, atrx: false,
+        },
+      },
+      astro: {
+        label: "IDH-mutant Astrocytoma",
+        markers: {
+          idh: true, tert: false, egfr: false, cdkn2a: false,
+          codeletion: false, mgmt: true, atrx: true,
+        },
+      },
+      gbm: {
+        label: "Primary GBM",
+        markers: {
+          idh: false, tert: true, egfr: true, cdkn2a: true,
+          codeletion: false, mgmt: true, atrx: false,
+        },
+      },
+    };
+
+    const state = {};
+    MARKERS.forEach(m => { state[m.id] = false; });
+    let activePreset = null;
+    let predictionInitialized = false;
+    let confidenceBarsInitialized = false;
+
+    function markersMatchPreset(presetId) {
+      const preset = PRESETS[presetId];
+      return MARKERS.every(m => state[m.id] === preset.markers[m.id]);
+    }
+
+    function syncActivePreset() {
+      activePreset = Object.keys(PRESETS).find(id => markersMatchPreset(id)) || null;
+    }
+
+    function scoreSubtype(subtypeId, markers) {
+      let score = BASELINE[subtypeId];
+      MARKERS.forEach(m => {
+        const w = WEIGHTS_PRESENT[m.id][subtypeId];
+        score += markers[m.id] ? w : -w * 0.35;
+      });
+      return score;
+    }
+
+    function predict(markers) {
+      const raw = SUBTYPES.map(s => ({
+        id: s.id,
+        name: s.name,
+        score: scoreSubtype(s.id, markers),
+      }));
+
+      const minScore = Math.min(...raw.map(r => r.score));
+      const shifted = raw.map(r => ({ ...r, exp: Math.exp(r.score - minScore) }));
+      const total = shifted.reduce((sum, r) => sum + r.exp, 0);
+
+      return shifted.map(r => ({
+        id: r.id,
+        name: r.name,
+        confidence: total > 0 ? (r.exp / total) * 100 : 33.33,
+      })).sort((a, b) => b.confidence - a.confidence);
+    }
+
+    function buildExplanation(markers, topSubtype) {
+      const reasons = [];
+      const absent = id => !markers[id];
+
+      if (topSubtype.id === "oligo") {
+        if (markers.codeletion) reasons.push("1p/19q codeletion is the defining hallmark of oligodendroglioma and strongly separates it from astrocytic tumors.");
+        if (markers.idh) reasons.push("IDH1/2 mutation is required for oligodendroglioma in modern WHO classification.");
+        if (absent("atrx")) reasons.push("Absence of ATRX loss favors oligodendroglioma over IDH-mutant astrocytoma (ATRX loss is typical of astrocytoma).");
+        if (absent("egfr")) reasons.push("Lack of EGFR amplification points away from primary glioblastoma.");
+        if (markers.tert) reasons.push("TERT promoter mutation is commonly seen in oligodendroglioma alongside IDH mutation.");
+      } else if (topSubtype.id === "astro") {
+        if (markers.idh) reasons.push("IDH1/2 mutation defines IDH-mutant astrocytoma as distinct from IDH-wildtype glioblastoma.");
+        if (markers.atrx) reasons.push("ATRX loss co-occurs with IDH mutation in astrocytoma and is rare in oligodendroglioma.");
+        if (absent("codeletion")) reasons.push("Absence of 1p/19q codeletion rules out oligodendroglioma.");
+        if (markers.mgmt) reasons.push("MGMT promoter methylation can be present and may influence treatment response.");
+        if (absent("egfr")) reasons.push("EGFR amplification is uncommon in IDH-mutant astrocytoma, supporting this classification.");
+      } else {
+        if (absent("idh")) reasons.push("IDH-wildtype status is the primary discriminator for glioblastoma in the current WHO framework.");
+        if (markers.egfr) reasons.push("EGFR amplification is a frequent molecular feature of primary glioblastoma.");
+        if (markers.tert) reasons.push("TERT promoter mutation is highly prevalent in IDH-wildtype glioblastoma.");
+        if (markers.cdkn2a) reasons.push("CDKN2A/B homozygous deletion is a common copy-number alteration in glioblastoma.");
+        if (absent("codeletion")) reasons.push("1p/19q codeletion is not expected in glioblastoma.");
+        if (markers.mgmt) reasons.push("MGMT methylation, when present, is clinically relevant for alkylating agent sensitivity.");
+      }
+
+      if (reasons.length === 0) {
+        return "The selected marker pattern does not strongly match a single subtype. Add or adjust markers for a more confident prediction.";
+      }
+
+      return reasons.slice(0, 4).join(" ");
+    }
+
+    function syncMutationToggles() {
+      document.querySelectorAll(".mutation-toggle").forEach(el => {
+        const id = el.dataset.id;
+        el.classList.toggle("active", state[id]);
+        el.setAttribute("aria-checked", state[id]);
+      });
+    }
+
+    function syncPresetButtons() {
+      document.querySelectorAll(".preset-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.preset === activePreset);
+      });
+    }
+
+    function applyPreset(presetId) {
+      const preset = PRESETS[presetId];
+      MARKERS.forEach(m => {
+        state[m.id] = preset.markers[m.id];
+      });
+      activePreset = presetId;
+      syncMutationToggles();
+      syncPresetButtons();
+      updatePrediction();
+    }
+
+    function renderPresets() {
+      const container = document.getElementById("preset-buttons");
+      container.innerHTML = Object.entries(PRESETS).map(([id, preset]) => `
+        <button type="button" class="preset-btn ${id}" data-preset="${id}">
+          ${preset.label}
+        </button>
+      `).join("");
+
+      container.querySelectorAll(".preset-btn").forEach(btn => {
+        btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
+      });
+    }
+
+    function renderMutations() {
+      const grid = document.getElementById("mutations-grid");
+      grid.innerHTML = MARKERS.map(m => `
+        <div class="mutation-toggle ${state[m.id] ? "active" : ""}" data-id="${m.id}" role="switch" aria-checked="${state[m.id]}">
+          <div>
+            <div class="mutation-label">${m.label}</div>
+            <div class="mutation-code mono">${m.code}</div>
+          </div>
+          <div class="toggle-switch" aria-hidden="true"></div>
+        </div>
+      `).join("");
+
+      grid.querySelectorAll(".mutation-toggle").forEach(el => {
+        el.addEventListener("click", () => {
+          const id = el.dataset.id;
+          state[id] = !state[id];
+          el.classList.toggle("active", state[id]);
+          el.setAttribute("aria-checked", state[id]);
+          syncActivePreset();
+          syncPresetButtons();
+          updatePrediction();
+        });
+      });
+    }
+
+    function flashPrediction() {
+      const el = document.getElementById("predicted-subtype");
+      el.classList.remove("highlight-flash");
+      void el.offsetWidth;
+      el.classList.add("highlight-flash");
+    }
+
+    function renderConfidenceBars(results, topId) {
+      const container = document.getElementById("confidence-bars");
+
+      if (!confidenceBarsInitialized) {
+        container.innerHTML = SUBTYPES.map(s => `
+          <div class="confidence-row" data-subtype="${s.id}">
+            <span class="confidence-name">${s.short}</span>
+            <div class="confidence-bar-track">
+              <div class="confidence-bar-fill ${s.id}"></div>
+            </div>
+            <span class="confidence-pct mono">0.0%</span>
+          </div>
+        `).join("");
+        confidenceBarsInitialized = true;
+      }
+
+      SUBTYPES.forEach(s => {
+        const r = results.find(x => x.id === s.id);
+        const pct = r ? r.confidence : 0;
+        const row = container.querySelector(`[data-subtype="${s.id}"]`);
+        const fill = row.querySelector(".confidence-bar-fill");
+        fill.style.width = `${pct}%`;
+        row.querySelector(".confidence-pct").textContent = `${pct.toFixed(1)}%`;
+        row.classList.toggle("leading", s.id === topId);
+        if (s.id === topId && predictionInitialized) {
+          fill.classList.remove("pulse");
+          void fill.offsetWidth;
+          fill.classList.add("pulse");
+        }
+      });
+    }
+
+    function renderSignificanceLegend() {
+      const container = document.getElementById("significance-legend");
+      const active = MARKERS.filter(m => state[m.id]);
+
+      if (active.length === 0) {
+        container.innerHTML = `
+          <div class="significance-heading">Mutation significance</div>
+          <p class="significance-empty">Toggle markers above to see clinical significance notes.</p>
+        `;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="significance-heading">Mutation significance</div>
+        <table class="significance-table">
+          <thead>
+            <tr>
+              <th>Marker</th>
+              <th>Clinical significance</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${active.map(m => `
+              <tr>
+                <td class="significance-marker mono">${m.code}</td>
+                <td class="significance-note">${m.significance}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function resetAll() {
+      MARKERS.forEach(m => { state[m.id] = false; });
+      syncActivePreset();
+      syncMutationToggles();
+      syncPresetButtons();
+      updatePrediction();
+    }
+
+    function formatResultText(results, top) {
+      const grade = getWhoGrade(top.id, state);
+      const lines = [
+        "Glioma Subtype Predictor",
+        `Predicted subtype: ${top.name}`,
+        `WHO 2021: ${grade}`,
+        "Confidence:",
+        ...SUBTYPES.map(s => {
+          const r = results.find(x => x.id === s.id);
+          const pct = r ? r.confidence.toFixed(1) : "0.0";
+          return `  ${s.name}: ${pct}%`;
+        }),
+      ];
+      return lines.join("\n");
+    }
+
+    async function copyResult() {
+      const results = predict(state);
+      const top = results[0];
+      const text = formatResultText(results, top);
+      const btn = document.getElementById("copy-result-btn");
+
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textarea);
+      }
+
+      const original = btn.textContent;
+      btn.textContent = "Copied!";
+      btn.classList.add("copied");
+      setTimeout(() => {
+        btn.textContent = original;
+        btn.classList.remove("copied");
+      }, 1500);
+    }
+
+    function updatePrediction() {
+      const results = predict(state);
+      const top = results[0];
+
+      document.getElementById("predicted-subtype").textContent = top.name;
+
+      const gradeBadge = document.getElementById("who-grade-badge");
+      const grade = getWhoGrade(top.id, state);
+      gradeBadge.textContent = `WHO 2021 · ${grade}`;
+      gradeBadge.className = `who-grade-badge mono ${top.id}`;
+
+      renderConfidenceBars(results, top.id);
+      renderSignificanceLegend();
+
+      if (predictionInitialized) flashPrediction();
+      else predictionInitialized = true;
+
+      const explanation = document.getElementById("explanation");
+      explanation.innerHTML = `
+        <strong>Why ${top.name}?</strong>
+        ${buildExplanation(state, top)}
+      `;
+    }
+
+    renderPresets();
+    renderMutations();
+    document.getElementById("reset-all-btn").addEventListener("click", resetAll);
+    document.getElementById("copy-result-btn").addEventListener("click", copyResult);
+    updatePrediction();
+  </script>
+</body>
+</html>
